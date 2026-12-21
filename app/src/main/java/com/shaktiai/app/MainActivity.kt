@@ -1,11 +1,13 @@
 package com.shaktiai.app
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,16 +18,41 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 class MainActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         setContent {
-            ShaktiAIApp()
+            ShaktiAIApp(
+                onStartBubble = {
+                    if (Settings.canDrawOverlays(this)) {
+                        startService(
+                            Intent(this, FloatingBubbleService::class.java)
+                        )
+                    } else {
+                        startActivity(
+                            Intent(
+                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:$packageName")
+                            )
+                        )
+                    }
+                },
+                onStopBubble = {
+                    stopService(
+                        Intent(this, FloatingBubbleService::class.java)
+                    )
+                }
+            )
         }
     }
 }
 
 @Composable
-fun ShaktiAIApp() {
+fun ShaktiAIApp(
+    onStartBubble: () -> Unit,
+    onStopBubble: () -> Unit
+) {
     var message by remember { mutableStateOf("") }
     var agentMode by remember { mutableStateOf(false) }
 
@@ -66,7 +93,37 @@ fun ShaktiAIApp() {
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = onStartBubble,
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = purple
+                    )
+                ) {
+                    Text("START BUBBLE", color = bg)
+                }
+
+                OutlinedButton(
+                    onClick = onStopBubble,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("STOP BUBBLE", color = purple)
+                }
+            }
+
+            Text(
+                "Bubble permission allow karne ke baad START BUBBLE dobara dabayein.",
+                color = Color.LightGray,
+                fontSize = 11.sp
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
 
             Box(
                 modifier = Modifier
@@ -91,7 +148,9 @@ fun ShaktiAIApp() {
                 value = message,
                 onValueChange = { message = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Yahan apna message likhein...") },
+                placeholder = {
+                    Text("Yahan apna message likhein...")
+                },
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = Color.White,
                     unfocusedTextColor = Color.White,
